@@ -89,6 +89,28 @@ class EolTest extends TestCase
         $this->assertSame($expected, stream_get_contents($this->fp));
     }
 
+    public static function filterProvider(): array
+    {
+        return [
+            'legacy' => ['horde_eol'],
+            'modern' => [Eol::FILTER_NAME],
+        ];
+    }
+
+    #[DataProvider('filterProvider')]
+    public function testReadAgainAfterRewind(string $filter): void
+    {
+        ftruncate($this->fp, 0);
+        rewind($this->fp);
+        fwrite($this->fp, "\na\r");
+        stream_filter_append($this->fp, $filter, STREAM_FILTER_READ, ['eol' => "\n"]);
+
+        rewind($this->fp);
+        $this->assertSame("\na\n", stream_get_contents($this->fp));
+        rewind($this->fp);
+        $this->assertSame("\na\n", stream_get_contents($this->fp));
+    }
+
     public function testBug12673(): void
     {
         $test = str_repeat(str_repeat("A", 1) . "\r\n", 4000);
